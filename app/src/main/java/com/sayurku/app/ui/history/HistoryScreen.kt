@@ -140,7 +140,7 @@ fun HistoryScreen(
             orderWithItems = owi,
             storeProfile = storeProfile,
             formatter = CurrencyFormatter::formatRupiah,
-            dateFormatter = { millis -> dateFormatter.format(Date(millis)) }
+            dateFormatter = { millis: Long -> dateFormatter.format(Date(millis)) }
         )
         val bitmap = imageGenerator.generateBitmap(
             receipt = data,

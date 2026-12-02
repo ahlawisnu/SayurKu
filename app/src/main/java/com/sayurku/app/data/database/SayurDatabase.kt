@@ -43,7 +43,7 @@ abstract class SayurDatabase : RoomDatabase() {
                     SayurDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .fallbackToDestructiveMigration(dropAllTables = false)
+                    .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }
             }

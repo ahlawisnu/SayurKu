@@ -86,9 +86,10 @@ fun ReceiptPreviewScreen(
     val imageGenerator = remember(context) { ReceiptImageGenerator(context) }
     val shareManager = remember(context) { ReceiptShareManager(context) }
 
-    val dateFormatter = remember(storeProfile.dateFormatPattern) {
+    val dateFormatter: (Long) -> String = remember(storeProfile.dateFormatPattern) {
         val sdf = SimpleDateFormat(storeProfile.dateFormatPattern, Locale("id", "ID"))
-        { millis: Long -> sdf.format(Date(millis)) }
+        val fn: (Long) -> String = { millis -> sdf.format(Date(millis)) }
+        fn
     }
 
     val receiptData: ReceiptData? = remember(orderWithItems, storeProfile, dateFormatter) {

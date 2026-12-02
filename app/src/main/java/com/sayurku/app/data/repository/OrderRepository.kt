@@ -226,6 +226,136 @@ class OrderRepository(
         }
     }
 
+    suspend fun updateOrderStatusAndPayment(
+        orderId: String,
+        newOrderStatus: OrderStatus,
+        newPaymentStatus: PaymentStatus,
+        newPaidAmountInput: Long
+    ): Result<OrderEntity> = runCatching {
+        database.withTransaction {
+            val existingWithItems = orderDao.getOrderWithItemsById(orderId)
+                ?: throw IllegalArgumentException("Pesanan tidak ditemukan.")
+            val existingOrder = existingWithItems.order
+            val now = System.currentTimeMillis()
+            val shouldAllocateNow = newOrderStatus.allocatesStock()
+            // Alokasi sebelumnya vs baru, agar stok tidak pernah dikurangi dua kali.
+            val prevAllocatedByItem: Map<String, Long> =
+                if (existingOrder.stockAllocated) {
+                    existingWithItems.items.groupBy { it.itemId }
+                        .mapValues { (_, list) -> list.sumOf { it.baseUnitQuantity } }
+                } else {
+                    emptyMap()
+                }
+            val nextAllocatedByItem: Map<String, Long> =
+                if (shouldAllocateNow) {
+                    existingWithItems.items.groupBy { it.itemId }
+                        .mapValues { (_, list) -> list.sumOf { it.baseUnitQuantity } }
+                } else {
+                    emptyMap()
+                }
+            val affectedIds = (prevAllocatedByItem.keys + nextAllocatedByItem.keys).toSet()
+            val isCancelled = newOrderStatus == OrderStatus.CANCELLED
+            for (itemId in affectedIds) {
+                val prevQty = prevAllocatedByItem[itemId] ?: 0L
+                val nextQty = nextAllocatedByItem[itemId] ?: 0L
+                val delta = nextQty - prevQty
+                if (delta == 0L) continue
+                val veg = vegetableDao.getItemById(itemId)
+                    ?: throw IllegalArgumentException("Barang dengan ID $itemId tidak ditemukan.")
+                if (delta > 0L) {
+                    val newReserved = veg.stockReservedTotal + delta
+                    val newAvailable = (veg.stockInTotal - newReserved + veg.stockReturnedTotal).coerceAtLeast(0L)
+                    vegetableDao.updateItem(
+                        veg.copy(
+                            stockReservedTotal = newReserved,
+                            availableStock = newAvailable,
+                            updatedAt = now
+                        )
+                    )
+                    stockMovementDao.insertMovement(
+                        StockMovementEntity(
+                            id = UUID.randomUUID().toString(),
+                            itemId = veg.id,
+                            itemNameSnapshot = veg.name,
+                            unitSnapshot = veg.unit,
+                            movementType = StockMovementType.ORDER_ALLOCATED,
+                            deltaBaseUnit = -delta,
+                            resultingAvailableStock = newAvailable,
+                            referenceOrderId = existingOrder.id,
+                            note = "Alokasi stok pesanan ${existingOrder.orderNumber} (${newOrderStatus.label})",
+                            createdAt = now
+                        )
+                    )
+                } else {
+                    val releaseQty = -delta
+                    val newReserved = (veg.stockReservedTotal - releaseQty).coerceAtLeast(0L)
+                    val newReturned = if (isCancelled) veg.stockReturnedTotal + releaseQty else veg.stockReturnedTotal
+                    val newAvailable = (veg.stockInTotal - newReserved + newReturned).coerceAtLeast(0L)
+                    vegetableDao.updateItem(
+                        veg.copy(
+                            stockReservedTotal = newReserved,
+                            stockReturnedTotal = newReturned,
+                            availableStock = newAvailable,
+                            updatedAt = now
+                        )
+                    )
+                    stockMovementDao.insertMovement(
+                        StockMovementEntity(
+                            id = UUID.randomUUID().toString(),
+                            itemId = veg.id,
+                            itemNameSnapshot = veg.name,
+                            unitSnapshot = veg.unit,
+                            movementType = if (isCancelled) {
+                                StockMovementType.ORDER_CANCELLED_RETURN
+                            } else {
+                                StockMovementType.ORDER_ADJUSTED_IN
+                            },
+                            deltaBaseUnit = releaseQty,
+                            resultingAvailableStock = newAvailable,
+                            referenceOrderId = existingOrder.id,
+                            note = if (isCancelled) {
+                                "Pengembalian stok pesanan dibatalkan (${existingOrder.orderNumber})"
+                            } else {
+                                "Pelepasan alokasi stok (${existingOrder.orderNumber})"
+                            },
+                            createdAt = now
+                        )
+                    )
+                }
+            }
+            val safePaidAmount = when (newPaymentStatus) {
+                PaymentStatus.UNPAID -> 0L
+                PaymentStatus.PAID -> existingOrder.totalAmount
+                PaymentStatus.PARTIALLY_PAID -> {
+                    require(newPaidAmountInput >= 0L) { "Nominal pembayaran tidak boleh negatif." }
+                    newPaidAmountInput.coerceAtMost(existingOrder.totalAmount)
+                }
+            }
+            val remainingAmount = (existingOrder.totalAmount - safePaidAmount).coerceAtLeast(0L)
+            val updatedOrder = existingOrder.copy(
+                orderStatus = newOrderStatus,
+                paymentStatus = newPaymentStatus,
+                paidAmount = safePaidAmount,
+                remainingAmount = remainingAmount,
+                stockAllocated = shouldAllocateNow,
+                updatedAt = now
+            )
+            orderDao.updateOrder(updatedOrder)
+            updatedOrder
+        }
+    }
+
+    suspend fun cancelOrder(orderId: String): Result<OrderEntity> {
+        val existing = orderDao.getOrderById(orderId)
+            ?: return Result.failure(IllegalArgumentException("Pesanan tidak ditemukan."))
+        return updateOrderStatusAndPayment(
+            orderId = orderId,
+            newOrderStatus = OrderStatus.CANCELLED,
+            newPaymentStatus = existing.paymentStatus,
+            newPaidAmountInput = existing.paidAmount
+        )
+    }
+
     private fun generateOrderNumber(millis: Long): String {
         val datePart = SimpleDateFormat("yyMMdd", Locale("id", "ID")).format(Date(millis))
         val suffix = UUID.randomUUID().toString().take(4).uppercase(Locale.ROOT)

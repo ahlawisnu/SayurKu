@@ -131,7 +131,10 @@ class ReceiptImageGenerator(
             contentWidth,
             Layout.Alignment.ALIGN_CENTER
         )
-        storeTitleLayout.draw(canvas, margin.toFloat(), y)
+        canvas.save()
+        canvas.translate(margin.toFloat(), y)
+        storeTitleLayout.draw(canvas)
+        canvas.restore()
         y += storeTitleLayout.height + (4f * scale)
 
         if (receipt.storeProfile.tagline.isNotBlank()) {
@@ -141,7 +144,10 @@ class ReceiptImageGenerator(
                 contentWidth,
                 Layout.Alignment.ALIGN_CENTER
             )
-            taglineLayout.draw(canvas, margin.toFloat(), y)
+            canvas.save()
+            canvas.translate(margin.toFloat(), y)
+            taglineLayout.draw(canvas)
+            canvas.restore()
             y += taglineLayout.height + (6f * scale)
         }
 
@@ -152,7 +158,10 @@ class ReceiptImageGenerator(
                 contentWidth,
                 Layout.Alignment.ALIGN_CENTER
             )
-            addrLayout.draw(canvas, margin.toFloat(), y)
+            canvas.save()
+            canvas.translate(margin.toFloat(), y)
+            addrLayout.draw(canvas)
+            canvas.restore()
             y += addrLayout.height + (4f * scale)
         }
 
@@ -163,7 +172,10 @@ class ReceiptImageGenerator(
                 contentWidth,
                 Layout.Alignment.ALIGN_CENTER
             )
-            waLayout.draw(canvas, margin.toFloat(), y)
+            canvas.save()
+            canvas.translate(margin.toFloat(), y)
+            waLayout.draw(canvas)
+            canvas.restore()
             y += waLayout.height + (6f * scale)
         }
 
@@ -216,14 +228,20 @@ class ReceiptImageGenerator(
         val leftColWidth = (contentWidth * 0.64f).toInt()
         receipt.items.forEach { line ->
             val nameLayout = measureStaticLayout(line.name, boldBodyPaint, leftColWidth)
-            nameLayout.draw(canvas, margin.toFloat(), y)
+            canvas.save()
+            canvas.translate(margin.toFloat(), y)
+            nameLayout.draw(canvas)
+            canvas.restore()
 
             val subPaintRight = TextPaint(boldBodyPaint).apply { textAlign = Paint.Align.RIGHT }
             canvas.drawText(line.subtotalText, (width - margin).toFloat(), y + (22f * scale), subPaintRight)
             y += nameLayout.height + (2f * scale)
 
             val detailLayout = measureStaticLayout("${line.quantityText} • ${line.priceText}", mutedPaint, leftColWidth)
-            detailLayout.draw(canvas, margin.toFloat(), y)
+            canvas.save()
+            canvas.translate(margin.toFloat(), y)
+            detailLayout.draw(canvas)
+            canvas.restore()
             y += detailLayout.height + (14f * scale)
         }
 
@@ -293,7 +311,10 @@ class ReceiptImageGenerator(
 
         if (receipt.notes.isNotBlank()) {
             val notesLayout = measureStaticLayout("Catatan: ${receipt.notes}", mutedPaint, contentWidth)
-            notesLayout.draw(canvas, margin.toFloat(), y)
+            canvas.save()
+            canvas.translate(margin.toFloat(), y)
+            notesLayout.draw(canvas)
+            canvas.restore()
             y += notesLayout.height + (12f * scale)
         }
 
@@ -306,7 +327,10 @@ class ReceiptImageGenerator(
             contentWidth,
             Layout.Alignment.ALIGN_CENTER
         )
-        thanksLayout.draw(canvas, margin.toFloat(), y)
+        canvas.save()
+        canvas.translate(margin.toFloat(), y)
+        thanksLayout.draw(canvas)
+        canvas.restore()
         y += thanksLayout.height + margin.toFloat()
 
         val finalHeight = y.toInt().coerceAtLeast(400)
@@ -359,7 +383,10 @@ class ReceiptImageGenerator(
     ) {
         val leftMaxWidth = (contentWidth * 0.62f).toInt()
         val leftLayout = measureStaticLayout(leftText, leftPaint, leftMaxWidth)
-        leftLayout.draw(canvas, margin, y)
+        canvas.save()
+        canvas.translate(margin.toFloat(), y)
+        leftLayout.draw(canvas)
+        canvas.restore()
 
         val rightAlignedPaint = TextPaint(rightPaint).apply {
             textAlign = Paint.Align.RIGHT
