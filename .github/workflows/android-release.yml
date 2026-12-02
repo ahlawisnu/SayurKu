@@ -76,10 +76,20 @@ jobs:
       - name: Verify APK signature
         if: steps.ks.outputs.have == 'true'
         run: |
-          APK=$(ls app/build/outputs/apk/release/app-release.apk)
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
+          if [ ! -f "$APK" ]; then
+            echo "::error::Expected a signed APK at $APK but it is missing."
+            exit 1
+          fi
           echo "APK: $APK"
           sha256sum "$APK"
-          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs --verbose "$APK"
+          # Several build-tools versions ship on the runner, so resolve exactly
+          # one apksigner binary instead of globbing (a glob would expand to
+          # multiple paths and be misread as extra arguments).
+          BT=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -1)
+          echo "Using build-tools: $BT"
+          "$BT/apksigner" verify --print-certs --verbose "$APK"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
