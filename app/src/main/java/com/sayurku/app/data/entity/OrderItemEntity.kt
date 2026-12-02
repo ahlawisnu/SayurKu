@@ -15,11 +15,17 @@ import com.sayurku.app.domain.model.PricingMode
             childColumns = ["orderId"],
             onDelete = ForeignKey.CASCADE
         ),
+        // Deleting a vegetable must NOT be blocked by its order history.
+        // `RESTRICT` used to raise
+        //   FOREIGN KEY constraint failed (code 1811 SQLITE_CONSTRAINT_TRIGGER)
+        // whenever an item that had ever been ordered was deleted.
+        // Instead the link is nulled out; the order line keeps its own
+        // `itemNameSnapshot` / price snapshots, so history stays readable.
         ForeignKey(
             entity = VegetableItemEntity::class,
             parentColumns = ["id"],
             childColumns = ["itemId"],
-            onDelete = ForeignKey.RESTRICT
+            onDelete = ForeignKey.SET_NULL
         )
     ],
     indices = [
@@ -31,7 +37,11 @@ data class OrderItemEntity(
     @PrimaryKey
     val id: String,
     val orderId: String,
-    val itemId: String,
+    /**
+     * Null once the referenced vegetable has been deleted. Use
+     * [itemNameSnapshot] and the price snapshots for display.
+     */
+    val itemId: String? = null,
     val itemNameSnapshot: String,
     val photoUriSnapshot: String? = null,
     val pricingMode: PricingMode,

@@ -78,7 +78,7 @@ class OrderRepository(
             // Hitung alokasi sebelumnya per item jika pesanan ini sebelumnya sudah mengalokasikan stok
             val previousAllocationByItem: Map<String, Long> =
                 if (existingOrder?.stockAllocated == true) {
-                    existingWithItems.items.groupBy { it.itemId }
+                    existingWithItems.items.filter { it.itemId != null }.groupBy { it.itemId!! }
                         .mapValues { (_, list) -> list.sumOf { it.baseUnitQuantity } }
                 } else {
                     emptyMap()
@@ -241,14 +241,14 @@ class OrderRepository(
             // Alokasi sebelumnya vs baru, agar stok tidak pernah dikurangi dua kali.
             val prevAllocatedByItem: Map<String, Long> =
                 if (existingOrder.stockAllocated) {
-                    existingWithItems.items.groupBy { it.itemId }
+                    existingWithItems.items.filter { it.itemId != null }.groupBy { it.itemId!! }
                         .mapValues { (_, list) -> list.sumOf { it.baseUnitQuantity } }
                 } else {
                     emptyMap()
                 }
             val nextAllocatedByItem: Map<String, Long> =
                 if (shouldAllocateNow) {
-                    existingWithItems.items.groupBy { it.itemId }
+                    existingWithItems.items.filter { it.itemId != null }.groupBy { it.itemId!! }
                         .mapValues { (_, list) -> list.sumOf { it.baseUnitQuantity } }
                 } else {
                     emptyMap()
@@ -354,6 +354,98 @@ class OrderRepository(
             newPaymentStatus = existing.paymentStatus,
             newPaidAmountInput = existing.paidAmount
         )
+    }
+
+    /**
+     * Hard-deletes an order and removes it from history.
+     *
+     * Deleting history must not silently corrupt stock, so any allocation the
+     * order still holds is handed back first:
+     *  - reserved units go back to *available* without inflating
+     *    `stockInTotal` (the goods never left the shop),
+     *  - `stockReturnedTotal` may go negative, which is exactly what the
+     *    available-stock formula needs to stay balanced,
+     *  - the resulting `RETURN` audit entry is written *before* the movement
+     *    log for this order is purged, and it survives because it carries no
+     *    `referenceOrderId`.
+     */
+    suspend fun deleteOrder(orderId: String): Result<OrderEntity> = runCatching {
+        database.withTransaction {
+            val existingWithItems = orderDao.getOrderWithItemsById(orderId)
+                ?: throw IllegalArgumentException("Pesanan tidak ditemukan.")
+            val existingOrder = existingWithItems.order
+            val shouldRelease = existingOrder.stockAllocated
+                && existingOrder.orderStatus != OrderStatus.CANCELLED
+
+            if (shouldRelease) {
+                val now = System.currentTimeMillis()
+                val releaseByItem: Map<String, Long> = existingWithItems.items
+                    .filter { it.itemId != null }
+                    .groupBy { it.itemId!! }
+                    .mapValues { (_, list) -> list.sumOf { it.baseUnitQuantity } }
+
+                for ((itemId, releaseQty) in releaseByItem) {
+                    if (releaseQty <= 0L) continue
+                    val veg = vegetableDao.getItemById(itemId) ?: continue
+                    val newReserved = (veg.stockReservedTotal - releaseQty).coerceAtLeast(0L)
+                    val newReturned = veg.stockReturnedTotal - releaseQty
+                    val newAvailable =
+                        (veg.stockInTotal - newReserved + newReturned).coerceAtLeast(0L)
+                    vegetableDao.updateItem(
+                        veg.copy(
+                            stockReservedTotal = newReserved,
+                            stockReturnedTotal = newReturned,
+                            availableStock = newAvailable,
+                            updatedAt = now
+                        )
+                    )
+                    stockMovementDao.insertMovement(
+                        StockMovementEntity(
+                            id = UUID.randomUUID().toString(),
+                            itemId = veg.id,
+                            itemNameSnapshot = veg.name,
+                            unitSnapshot = veg.unit,
+                            movementType = StockMovementType.ORDER_CANCELLED_RETURN,
+                            deltaBaseUnit = releaseQty,
+                            resultingAvailableStock = newAvailable,
+                            // Deliberately detached: the order row is about to be
+                            // deleted, and this audit entry must outlive it.
+                            referenceOrderId = null,
+                            note = "Stok dikembalikan karena riwayat pesanan " +
+                                "${existingOrder.orderNumber} dihapus",
+                            createdAt = now
+                        )
+                    )
+                }
+            }
+
+            // Purge the order together with its own audit trail. Order items are
+            // removed by the ON DELETE CASCADE on order_items.
+            stockMovementDao.deleteMovementsByOrder(orderId)
+            orderDao.deleteOrderById(orderId)
+
+            existingOrder
+        }
+    }
+
+    /**
+     * Rebuilds a [DraftOrderItemInput] list so a cancelled (or any) order can be
+     * edited, or cloned into a fresh one. Vegetables that no longer exist are
+     * skipped.
+     */
+    suspend fun buildDraftsForOrder(orderId: String): List<DraftOrderItemInput> {
+        val owi = orderDao.getOrderWithItemsById(orderId) ?: return emptyList()
+        return owi.items.mapNotNull { line ->
+            val itemId = line.itemId ?: return@mapNotNull null
+            val veg = vegetableDao.getItemById(itemId) ?: return@mapNotNull null
+            DraftOrderItemInput(
+                draftId = UUID.randomUUID().toString(),
+                item = veg,
+                pricingMode = line.pricingMode,
+                quantity = line.quantity,
+                customPrice = line.appliedPrice
+            )
+        }
     }
 
     private fun generateOrderNumber(millis: Long): String {

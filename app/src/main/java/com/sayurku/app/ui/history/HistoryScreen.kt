@@ -22,12 +22,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -88,7 +91,8 @@ fun HistoryScreen(
     orderViewModel: OrderViewModel,
     orderRepository: OrderRepository,
     storeProfile: StoreProfileSnapshot = StoreProfileSnapshot(),
-    onOpenReceipt: (String) -> Unit
+    onOpenReceipt: (String) -> Unit,
+    onEditOrder: (String) -> Unit = {}
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -101,6 +105,7 @@ fun HistoryScreen(
 
     var detailTarget by remember { mutableStateOf<OrderWithItems?>(null) }
     var cancelTarget by remember { mutableStateOf<OrderWithItems?>(null) }
+    var deleteTarget by remember { mutableStateOf<OrderWithItems?>(null) }
     var paymentTarget by remember { mutableStateOf<OrderWithItems?>(null) }
 
     val imageGenerator = remember(context) { ReceiptImageGenerator(context) }
@@ -256,7 +261,9 @@ fun HistoryScreen(
                                 }
                             },
                             onUpdatePayment = { paymentTarget = owi },
-                            onCancelOrder = { cancelTarget = owi }
+                            onCancelOrder = { cancelTarget = owi },
+                            onEdit = { onEditOrder(owi.order.id) },
+                            onDelete = { deleteTarget = owi }
                         )
                     }
                 }
@@ -332,6 +339,39 @@ fun HistoryScreen(
         )
     }
 
+    deleteTarget?.let { owi ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("Hapus dari Riwayat?") },
+            text = {
+                Text(
+                    "Pesanan ${owi.order.orderNumber} akan dihapus permanen dari riwayat. " +
+                        "Jika pesanan ini masih memegang stok, stok akan dikembalikan " +
+                        "secara otomatis. Tindakan ini tidak dapat dibatalkan."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val id = owi.order.id
+                        deleteTarget = null
+                        orderViewModel.deleteOrder(id)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
+                ) {
+                    Text("Ya, Hapus")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteTarget = null }) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
     cancelTarget?.let { owi ->
         AlertDialog(
             onDismissRequest = { cancelTarget = null },
@@ -378,7 +418,9 @@ private fun HistoryTransactionCard(
     onShareAgain: () -> Unit,
     onPrintAgain: () -> Unit,
     onUpdatePayment: () -> Unit,
-    onCancelOrder: () -> Unit
+    onCancelOrder: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
 ) {
     val order = owi.order
     val statusColors = SayurThemeExtras.statusColors
@@ -504,6 +546,31 @@ private fun HistoryTransactionCard(
                         Spacer(Modifier.width(4.dp))
                         Text("Batalkan", style = MaterialTheme.typography.labelMedium, color = statusColors.danger)
                     }
+                }
+
+                // Editing works for every order, including cancelled ones -
+                // that is how a mistakenly cancelled order gets corrected.
+                OutlinedButton(
+                    onClick = onEdit,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Edit", style = MaterialTheme.typography.labelMedium)
+                }
+
+                OutlinedButton(
+                    onClick = onDelete,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Icon(
+                        Icons.Default.DeleteOutline,
+                        contentDescription = null,
+                        tint = statusColors.danger,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text("Hapus", style = MaterialTheme.typography.labelMedium, color = statusColors.danger)
                 }
             }
         }

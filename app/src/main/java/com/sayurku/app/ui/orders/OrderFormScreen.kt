@@ -45,6 +45,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -84,7 +86,8 @@ import kotlinx.coroutines.launch
 fun OrderFormScreen(
     viewModel: OrderViewModel,
     onNavigateBack: () -> Unit,
-    onOrderSavedOpenReceipt: (String) -> Unit
+    onOrderSavedOpenReceipt: (String) -> Unit,
+    onOrderDeleted: () -> Unit = {}
 ) {
     val state by viewModel.formState.collectAsState()
     val summary by viewModel.calculationSummary.collectAsState()
@@ -93,6 +96,26 @@ fun OrderFormScreen(
     val focusManager = LocalFocusManager.current
     val coroutineScope = rememberCoroutineScope()
     var showItemPickerSheet by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val feedback by viewModel.feedbackMessage.collectAsState()
+
+    // Surface one-shot messages (a deleted order, skipped lines, ...).
+    LaunchedEffect(feedback) {
+        val message = feedback
+        if (message != null) {
+            viewModel.consumeFeedbackMessage()
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    // Leaving the editor after a successful delete is handled by the caller
+    // through this state flag.
+    LaunchedEffect(state.deletedOrderId) {
+        if (state.deletedOrderId != null) {
+            viewModel.consumeDeletedOrderId()
+            onOrderDeleted()
+        }
+    }
 
     LaunchedEffect(state.savedOrderId) {
         val orderId = state.savedOrderId
@@ -104,9 +127,15 @@ fun OrderFormScreen(
 
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("Buat Pesanan Baru", fontWeight = FontWeight.Bold) },
+                title = {
+                    Text(
+                        if (state.isEditing) "Edit Pesanan" else "Buat Pesanan Baru",
+                        fontWeight = FontWeight.Bold
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")

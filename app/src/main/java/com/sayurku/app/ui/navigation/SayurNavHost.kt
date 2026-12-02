@@ -230,6 +230,10 @@ fun SayurNavHost(
                 },
                 onOpenReceipt = { orderId ->
                     navController.navigate(SayurRoute.ReceiptPreview.createRoute(orderId))
+                },
+                onEditOrder = { orderId ->
+                    orderViewModel.startEditOrder(orderId)
+                    navController.navigate(SayurRoute.OrderForm.createRoute(orderId))
                 }
             )
         }
@@ -240,6 +244,10 @@ fun SayurNavHost(
                 storeProfile = storeSettings.toReceiptProfile(),
                 onOpenReceipt = { orderId ->
                     navController.navigate(SayurRoute.ReceiptPreview.createRoute(orderId))
+                },
+                onEditOrder = { orderId ->
+                    orderViewModel.startEditOrder(orderId)
+                    navController.navigate(SayurRoute.OrderForm.createRoute(orderId))
                 }
             )
         }
@@ -283,7 +291,8 @@ fun SayurNavHost(
                     navController.navigate(SayurRoute.ReceiptPreview.createRoute(savedOrderId)) {
                         popUpTo(SayurRoute.Orders.route)
                     }
-                }
+                },
+                onOrderDeleted = { navController.popBackStack() }
             )
         }
         composable(

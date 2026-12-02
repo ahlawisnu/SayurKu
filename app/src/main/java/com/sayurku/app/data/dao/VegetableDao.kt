@@ -37,6 +37,9 @@ interface VegetableDao {
     @Query("DELETE FROM vegetable_items WHERE id = :id")
     suspend fun deleteItemById(id: String)
 
+    @Query("SELECT COUNT(*) FROM order_items WHERE itemId = :itemId")
+    suspend fun countOrderItemsReferencing(itemId: String): Int
+
     @Query("DELETE FROM vegetable_items")
     suspend fun clearAllItems()
 }

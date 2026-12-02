@@ -39,10 +39,16 @@ data class OrderFormUiState(
     val paidAmountText: String = "",
     val notes: String = "",
     val isSaving: Boolean = false,
+    val isLoadingForEdit: Boolean = false,
     val errorMessage: String? = null,
     val showStockExceedConfirmation: Boolean = false,
-    val savedOrderId: String? = null
-)
+    val savedOrderId: String? = null,
+    /** Set once a delete succeeded so the UI can confirm and navigate away. */
+    val deletedOrderId: String? = null
+) {
+    /** True when an existing order is being modified rather than created. */
+    val isEditing: Boolean get() = editingOrderId != null
+}
 
 class OrderViewModel(
     private val orderRepository: OrderRepository,
@@ -60,6 +66,17 @@ class OrderViewModel(
 
     private val _formState = MutableStateFlow(OrderFormUiState())
     val formState: StateFlow<OrderFormUiState> = _formState.asStateFlow()
+
+    private val _feedbackMessage = MutableStateFlow<String?>(null)
+    val feedbackMessage: StateFlow<String?> = _feedbackMessage.asStateFlow()
+
+    fun consumeFeedbackMessage() {
+        _feedbackMessage.value = null
+    }
+
+    fun consumeDeletedOrderId() {
+        _formState.update { it.copy(deletedOrderId = null) }
+    }
 
     val filteredPickerVegetables: StateFlow<List<VegetableItemEntity>> = combine(
         availableVegetables,
@@ -89,6 +106,91 @@ class OrderViewModel(
 
     fun startNewOrder() {
         _formState.value = OrderFormUiState(orderDateMillis = System.currentTimeMillis())
+    }
+
+    /**
+     * Loads an existing order into the form so it can be edited.
+     *
+     * This is what makes it possible to fix a cancelled order (or any order)
+     * without re-typing every line. Lines whose vegetable has since been deleted
+     * are skipped, and the user is told about it.
+     */
+    fun startEditOrder(orderId: String) {
+        _formState.update { it.copy(isLoadingForEdit = true, errorMessage = null) }
+        viewModelScope.launch {
+            val existing = orderRepository.getOrderWithItemsById(orderId)
+            if (existing == null) {
+                _formState.update {
+                    it.copy(isLoadingForEdit = false, errorMessage = "Pesanan tidak ditemukan.")
+                }
+                return@launch
+            }
+            val drafts = orderRepository.buildDraftsForOrder(orderId)
+            val missingCount = existing.items.size - drafts.size
+            val order = existing.order
+            _formState.update {
+                it.copy(
+                    editingOrderId = order.id,
+                    customerName = order.customerName,
+                    customerWhatsapp = order.customerWhatsapp,
+                    orderDateMillis = order.orderDateMillis,
+                    draftItems = drafts,
+                    discountType = order.discountType,
+                    discountInputText = if (order.discountType == DiscountType.NONE)
+                        "" else order.discountInputValue.toString(),
+                    orderStatus = order.orderStatus,
+                    paymentStatus = order.paymentStatus,
+                    paidAmountText = if (order.paidAmount > 0L)
+                        order.paidAmount.toString() else "",
+                    notes = order.notes,
+                    pickerSearchQuery = "",
+                    isLoadingForEdit = false,
+                    errorMessage = null
+                )
+            }
+            if (missingCount > 0) {
+                _feedbackMessage.value =
+                    "$missingCount barang pada pesanan ini sudah dihapus dari stok " +
+                        "dan tidak ikut dimuat."
+            }
+        }
+    }
+
+    /**
+     * Permanently deletes an order from history, returning any stock it still
+     * holds. See [OrderRepository.deleteOrder].
+     */
+    fun deleteOrder(orderId: String) {
+        viewModelScope.launch {
+            orderRepository.deleteOrder(orderId).fold(
+                onSuccess = { deleted ->
+                    _feedbackMessage.value =
+                        "Pesanan ${deleted.orderNumber} dihapus dari riwayat."
+                    _formState.update { it.copy(deletedOrderId = deleted.id) }
+                },
+                onFailure = { err ->
+                    _feedbackMessage.value = err.message ?: "Gagal menghapus pesanan."
+                }
+            )
+        }
+    }
+
+    /**
+     * Restarts the finished order as a brand new one, keeping the same lines.
+     * Useful when a customer repeats an order.
+     */
+    fun duplicateOrderIntoNewDraft(orderId: String) {
+        viewModelScope.launch {
+            val drafts = orderRepository.buildDraftsForOrder(orderId)
+            if (drafts.isEmpty()) {
+                _feedbackMessage.value = "Tidak ada barang yang bisa disalin dari pesanan ini."
+                return@launch
+            }
+            _formState.value = OrderFormUiState(
+                orderDateMillis = System.currentTimeMillis(),
+                draftItems = drafts
+            )
+        }
     }
 
     fun consumeSavedOrderId() {

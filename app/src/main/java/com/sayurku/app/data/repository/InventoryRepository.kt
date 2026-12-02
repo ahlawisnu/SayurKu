@@ -245,7 +245,9 @@ class InventoryRepository(
             val existing = vegetableDao.getItemById(itemId)
                 ?: throw IllegalArgumentException("Barang tidak ditemukan.")
             require(existing.stockReservedTotal == 0L) {
-                "Barang masih memiliki alokasi pesanan aktif sebanyak ${existing.stockReservedTotal} ${existing.unit}."
+                "Barang ${existing.name} masih terpakai pada pesanan aktif " +
+                    "sebanyak ${existing.stockReservedTotal} ${existing.unit}. " +
+                    "Selesaikan atau batalkan pesanan tersebut terlebih dahulu."
             }
             vegetableDao.deleteItemById(itemId)
         }

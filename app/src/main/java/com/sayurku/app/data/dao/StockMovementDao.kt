@@ -24,6 +24,12 @@ interface StockMovementDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAllMovements(movements: List<StockMovementEntity>)
 
+    @Query("SELECT * FROM stock_movements WHERE referenceOrderId = :orderId ORDER BY createdAt ASC")
+    suspend fun getMovementsByOrder(orderId: String): List<StockMovementEntity>
+
+    @Query("DELETE FROM stock_movements WHERE referenceOrderId = :orderId")
+    suspend fun deleteMovementsByOrder(orderId: String)
+
     @Query("DELETE FROM stock_movements")
     suspend fun clearAllMovements()
 }

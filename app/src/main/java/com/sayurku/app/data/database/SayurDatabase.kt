@@ -20,7 +20,7 @@ import com.sayurku.app.data.entity.VegetableItemEntity
         OrderItemEntity::class,
         StockMovementEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 @TypeConverters(SayurConverters::class)
@@ -31,7 +31,13 @@ abstract class SayurDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "sayurku.db"
-        const val SCHEMA_VERSION = 1
+
+        /**
+         * Must stay in sync with the `version` argument of [SayurDatabase].
+         * v2 relaxed the `order_items` -> `vegetable_items` foreign key so that
+         * vegetables can be deleted without failing on constraint 1811.
+         */
+        const val SCHEMA_VERSION = 2
 
         @Volatile
         private var INSTANCE: SayurDatabase? = null
@@ -43,7 +49,9 @@ abstract class SayurDatabase : RoomDatabase() {
                     SayurDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .fallbackToDestructiveMigration()
+                    // Apply hand-written migrations so existing installs keep
+                    // their data across schema changes.
+                    .addMigrations(*SayurMigrations.ALL)
                     .build()
                     .also { INSTANCE = it }
             }

@@ -36,6 +36,11 @@ data class ItemFormUiState(
     val unitPriceText: String = "",
     val bundlePriceText: String = "",
     val bundleSizeText: String = "1",
+    /**
+     * True once the shopkeeper edits the bundle price by hand. While false the
+     * field is kept in sync with `unitPrice x bundleSize`.
+     */
+    val isBundlePriceManual: Boolean = false,
     val lowStockThresholdText: String = "10",
     val notes: String = "",
     val isSaving: Boolean = false,
@@ -131,6 +136,54 @@ class InventoryViewModel(
                 notes = item.notes
             )
         }
+    }
+
+    /** Keeps the bundle price derived from unit price x bundle size. */
+    private fun ItemFormUiState.withDerivedBundlePrice(): ItemFormUiState {
+        if (isBundlePriceManual) return this
+        val unit = unitPriceText.trim().toLongOrNull()
+        val size = bundleSizeText.trim().toLongOrNull()
+        if (unit == null || size == null || size < 2L) {
+            // Nothing sensible to derive yet (a bundle of 1 is just the unit
+            // price, so leave the field alone).
+            return this
+        }
+        return copy(bundlePriceText = (unit * size).toString())
+    }
+
+    /**
+     * Editing the unit price recomputes the bundle price automatically, so
+     * entering only the unit price and the bundle size is enough.
+     */
+    fun updateUnitPrice(value: String) {
+        _formState.update {
+            it.copy(unitPriceText = value.filter(Char::isDigit)).withDerivedBundlePrice()
+        }
+    }
+
+    /**
+     * Editing the bundle size recomputes the bundle price. This is the hook that
+     * fires when the "Isi Paket" field is filled in.
+     */
+    fun updateBundleSize(value: String) {
+        _formState.update {
+            it.copy(bundleSizeText = value.filter(Char::isDigit)).withDerivedBundlePrice()
+        }
+    }
+
+    /** An explicit bundle price wins and stops the automatic recalculation. */
+    fun updateBundlePrice(value: String) {
+        _formState.update {
+            it.copy(
+                bundlePriceText = value.filter(Char::isDigit),
+                isBundlePriceManual = value.isNotEmpty()
+            )
+        }
+    }
+
+    /** Restores automatic calculation (used by the "hitung otomatis" action). */
+    fun resetBundlePriceToAuto() {
+        _formState.update { it.copy(isBundlePriceManual = false).withDerivedBundlePrice() }
     }
 
     fun updateForm(transform: (ItemFormUiState) -> ItemFormUiState) {

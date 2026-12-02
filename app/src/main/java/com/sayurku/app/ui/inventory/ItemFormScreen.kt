@@ -236,7 +236,7 @@ fun ItemFormScreen(
             OutlinedTextField(
                 value = state.unitPriceText,
                 onValueChange = { v ->
-                    viewModel.updateForm { it.copy(unitPriceText = v.filter(Char::isDigit)) }
+                    viewModel.updateUnitPrice(v)
                 },
                 label = { Text("Harga Jual Satuan (Rp) *") },
                 singleLine = true,
@@ -260,9 +260,24 @@ fun ItemFormScreen(
                 OutlinedTextField(
                     value = state.bundlePriceText,
                     onValueChange = { v ->
-                        viewModel.updateForm { it.copy(bundlePriceText = v.filter(Char::isDigit)) }
+                        viewModel.updateBundlePrice(v)
                     },
                     label = { Text("Harga Paket (Rp)") },
+                    placeholder = {
+                        Text(
+                            if (state.isBundlePriceManual) "manual"
+                            else "otomatis"
+                        )
+                    },
+                    supportingText = {
+                        Text(
+                            if (state.isBundlePriceManual) {
+                                "Harga manual"
+                            } else {
+                                "Dihitung otomatis dari harga satuan x isi paket"
+                            }
+                        )
+                    },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number,
@@ -279,9 +294,15 @@ fun ItemFormScreen(
                 OutlinedTextField(
                     value = state.bundleSizeText,
                     onValueChange = { v ->
-                        viewModel.updateForm { it.copy(bundleSizeText = v.filter(Char::isDigit)) }
+                        viewModel.updateBundleSize(v)
                     },
                     label = { Text("Isi Paket") },
+                    supportingText = {
+                        Text(
+                            if (state.isBundlePriceManual) "Harga paket diisi manual"
+                            else "Harga paket mengikuti jumlah ini"
+                        )
+                    },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number,
