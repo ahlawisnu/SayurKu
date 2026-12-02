@@ -14,5 +14,12 @@ Seluruh 11 Tahap pengembangan SayurKu telah disusun secara modular dan offline-f
 ## Build
 
 ```bash
+# APK debug - langsung bisa dipasang (ditandatangani debug key)
 ./gradlew assembleDebug
+
+# APK rilis - butuh keystore, lihat SIGNING.md
+./gradlew assembleRelease
 ```
+
+Rincian penandatanganan rilis, penyiapan GitHub Actions secrets, dan cara
+memverifikasi sidik jari sertifikat ada di **[SIGNING.md](SIGNING.md)**.
