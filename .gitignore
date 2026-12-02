@@ -1,11 +1,26 @@
+# ---- IDE / OS ----
 *.iml
-.gradle
-/local.properties
 /.idea
 .DS_Store
+
+# ---- Gradle / build output ----
+.gradle
 /build
 /captures
 .externalNativeBuild
 .cxx
-local.properties
 app/build
+
+# ---- Local SDK location ----
+local.properties
+/local.properties
+
+# ---- Release signing secrets (NEVER commit) ----
+keystore.properties
+*.jks
+*.keystore
+keystore/
+
+# ---- Kotlin / Gradle scratch ----
+.kotlin
+*.log

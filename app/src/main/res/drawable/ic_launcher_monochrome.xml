@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Themed / monochrome variant of the SayurKu mark.
+  The system tints this single-colour layer, so every path is pure white and
+  the shapes are separated by negative space instead of colour.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Awning -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,31 L76,31 L80,44 L28,44 Z" />
+
+    <!-- Counter beam -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,44 L76,44 L76,48 L32,48 Z" />
+
+    <!-- Posts -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M33.5,48 L37,48 L37,79 L33.5,79 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M71,48 L74.5,48 L74.5,79 L71,79 Z" />
+
+    <!-- Crate -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M40,70 L64,70 L64,79 L40,79 Z" />
+
+    <!-- Produce -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M39.5,64.5 a6,6 0 1,1 12,0 a6,6 0 1,1 -12,0 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M57.5,66 a5,5 0 1,1 10,0 a5,5 0 1,1 -10,0 Z" />
+
+    <!-- Ground -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M26,79 L82,79 L82,83 L26,83 Z" />
+</vector>
