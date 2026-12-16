@@ -68,7 +68,7 @@ class BackupRestoreManager(
                 BackupFileFormat.ZIP -> {
                     val baos = ByteArrayOutputStream()
                     ZipOutputStream(baos).use { zos ->
-                        zos.putNextEntry(ZipEntry("sayurku_backup.json"))
+                        zos.putNextEntry(ZipEntry("kasirku_backup.json"))
                         zos.write(jsonText.toByteArray(Charsets.UTF_8))
                         zos.closeEntry()
 
@@ -113,14 +113,14 @@ class BackupRestoreManager(
                 val jsonContent = extractJsonFromBytes(rawBytes)
                     ?: return@runCatching BackupValidationResult(
                         isValid = false,
-                        errorMessage = "Format file tidak valid. Pilih file backup JSON atau ZIP SayurKu."
+                        errorMessage = "Format file tidak valid. Pilih file backup JSON atau ZIP KasirKu."
                     )
 
                 val payload = parseJsonToPayload(jsonContent)
                 if (payload.appPackage != "com.sayurku.app" && payload.appPackage != context.packageName) {
                     return@runCatching BackupValidationResult(
                         isValid = false,
-                        errorMessage = "File backup bukan berasal dari aplikasi SayurKu."
+                        errorMessage = "File backup bukan berasal dari aplikasi KasirKu."
                     )
                 }
 
@@ -346,8 +346,8 @@ class BackupRestoreManager(
             .getOrDefault(ReceiptPaperSize.FULL_HD)
 
         val storeSettings = StoreSettingsBackup(
-            storeName = settingsObj.optString("storeName", "SAYURKU"),
-            tagline = settingsObj.optString("tagline", "TOKO SAYUR SEGAR"),
+            storeName = settingsObj.optString("storeName", "KASIRKU"),
+            tagline = settingsObj.optString("tagline", "TOKO & KASIR"),
             address = settingsObj.optString("address", ""),
             whatsapp = settingsObj.optString("whatsapp", ""),
             logoUri = if (settingsObj.isNull("logoUri")) null else settingsObj.optString("logoUri"),

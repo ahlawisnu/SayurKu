@@ -11,8 +11,8 @@ enum class BackupFileFormat(val extension: String, val mimeType: String, val lab
 }
 
 data class StoreSettingsBackup(
-    val storeName: String = "SAYURKU",
-    val tagline: String = "TOKO SAYUR SEGAR",
+    val storeName: String = "KASIRKU",
+    val tagline: String = "TOKO & KASIR",
     val address: String = "",
     val whatsapp: String = "",
     val logoUri: String? = null,

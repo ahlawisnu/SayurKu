@@ -133,7 +133,7 @@ class ReceiptShareManager(
                 put(MediaStore.Images.Media.MIME_TYPE, format.mimeType)
                 put(
                     MediaStore.Images.Media.RELATIVE_PATH,
-                    "${Environment.DIRECTORY_PICTURES}/SayurKu"
+                    "${Environment.DIRECTORY_PICTURES}/KasirKu"
                 )
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
@@ -153,7 +153,7 @@ class ReceiptShareManager(
             uri
         } else {
             val picturesDir = Environment.getExternalStoragePublicDirectory(
-                "${Environment.DIRECTORY_PICTURES}/SayurKu"
+                "${Environment.DIRECTORY_PICTURES}/KasirKu"
             )
             if (!picturesDir.exists()) picturesDir.mkdirs()
             val file = File(picturesDir, "$displayName.${format.extension}")
@@ -228,7 +228,7 @@ class ReceiptShareManager(
 
         val attributes = PrintAttributes.Builder()
             .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-            .setResolution(PrintAttributes.Resolution("sayurku_dpi", "SayurKu Print", 300, 300))
+            .setResolution(PrintAttributes.Resolution("kasirku_dpi", "KasirKu Print", 300, 300))
             .setColorMode(PrintAttributes.COLOR_MODE_MONOCHROME)
             .build()
 

@@ -16,8 +16,8 @@ import kotlinx.coroutines.launch
 
 data class SettingsEditorUiState(
     val initialized: Boolean = false,
-    val storeName: String = "SAYURKU",
-    val tagline: String = "TOKO SAYUR SEGAR",
+    val storeName: String = "KASIRKU",
+    val tagline: String = "TOKO & KASIR",
     val address: String = "",
     val whatsapp: String = "",
     val logoUri: String? = null,

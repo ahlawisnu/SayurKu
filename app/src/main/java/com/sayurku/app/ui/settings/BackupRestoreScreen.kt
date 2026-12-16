@@ -115,7 +115,7 @@ fun BackupRestoreScreen(
 
     fun launchBackupFilePicker() {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale("id", "ID")).format(Date())
-        createDocumentLauncher.launch("SayurKu_Backup_$stamp.${selectedFormat.extension}")
+        createDocumentLauncher.launch("KasirKu_Backup_$stamp.${selectedFormat.extension}")
     }
 
     Scaffold(

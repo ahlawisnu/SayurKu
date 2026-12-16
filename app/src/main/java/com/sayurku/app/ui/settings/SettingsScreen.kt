@@ -381,12 +381,12 @@ fun SettingsScreen(
                     )
                     Column {
                         Text(
-                            text = "Tentang SayurKu",
+                            text = "Tentang KasirKu",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "SayurKu v1.0.0 • Aplikasi manajemen stok, pesanan, dan struk sayur offline.",
+                            text = "KasirKu v1.0.3 • Aplikasi kasir, manajemen stok, pesanan, dan struk offline.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

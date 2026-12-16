@@ -48,8 +48,8 @@ class SettingsRepository(
         }
 
         StoreSettingsBackup(
-            storeName = prefs[Keys.STORE_NAME] ?: "SAYURKU",
-            tagline = prefs[Keys.TAGLINE] ?: "TOKO SAYUR SEGAR",
+            storeName = prefs[Keys.STORE_NAME] ?: "KASIRKU",
+            tagline = prefs[Keys.TAGLINE] ?: "TOKO & KASIR",
             address = prefs[Keys.ADDRESS].orEmpty(),
             whatsapp = prefs[Keys.WHATSAPP].orEmpty(),
             logoUri = prefs[Keys.LOGO_URI]?.takeIf { it.isNotBlank() },
@@ -71,7 +71,7 @@ class SettingsRepository(
         logoUri: String?,
         thankYouMessage: String
     ) {
-        val cleanName = storeName.trim().ifEmpty { "SAYURKU" }
+        val cleanName = storeName.trim().ifEmpty { "KASIRKU" }
         context.sayurDataStore.edit { prefs ->
             prefs[Keys.STORE_NAME] = cleanName
             prefs[Keys.TAGLINE] = tagline.trim().ifEmpty { "TOKO SAYUR SEGAR" }

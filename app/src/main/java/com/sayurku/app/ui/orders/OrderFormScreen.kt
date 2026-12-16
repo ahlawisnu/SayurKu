@@ -35,6 +35,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -273,7 +274,7 @@ fun OrderFormScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Belum ada barang dipilih. Tekan TAMBAH BARANG untuk memilih sayur.",
+                        text = "Belum ada barang dipilih. Tekan TAMBAH BARANG untuk menandai barang terlebih dahulu.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp)
@@ -425,8 +426,8 @@ fun OrderFormScreen(
             items = pickerItems,
             searchQuery = state.pickerSearchQuery,
             onSearchChange = viewModel::updatePickerSearch,
-            onSelectVegetable = { veg ->
-                viewModel.addVegetableToOrder(veg)
+            onAddSelected = { vegetables ->
+                vegetables.forEach(viewModel::addVegetableToOrder)
                 showItemPickerSheet = false
             },
             onDismiss = { showItemPickerSheet = false }
@@ -573,9 +574,11 @@ private fun VegetablePickerSheet(
     items: List<VegetableItemEntity>,
     searchQuery: String,
     onSearchChange: (String) -> Unit,
-    onSelectVegetable: (VegetableItemEntity) -> Unit,
+    onAddSelected: (List<VegetableItemEntity>) -> Unit,
     onDismiss: () -> Unit
 ) {
+    var selectedIds by remember { mutableStateOf(setOf<String>()) }
+
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
@@ -584,16 +587,30 @@ private fun VegetablePickerSheet(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = "Pilih Sayuran",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Tandai Barang",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                if (selectedIds.isNotEmpty()) {
+                    TextButton(onClick = { selectedIds = emptySet() }) {
+                        Text("Hapus Tanda")
+                    }
+                }
+            }
 
             OutlinedTextField(
                 value = searchQuery,
-                onValueChange = onSearchChange,
-                placeholder = { Text("Cari nama sayur...") },
+                onValueChange = { query ->
+                    selectedIds = emptySet()
+                    onSearchChange(query)
+                },
+                placeholder = { Text("Cari nama barang...") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -604,12 +621,23 @@ private fun VegetablePickerSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(items, key = { it.id }) { veg ->
+                    val selected = veg.id in selectedIds
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onSelectVegetable(veg) },
+                            .clickable {
+                                selectedIds = if (selected) {
+                                    selectedIds - veg.id
+                                } else {
+                                    selectedIds + veg.id
+                                }
+                            },
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                            containerColor = if (selected) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                            }
                         )
                     ) {
                         Row(
@@ -619,6 +647,16 @@ private fun VegetablePickerSheet(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Checkbox(
+                                checked = selected,
+                                onCheckedChange = { checked ->
+                                    selectedIds = if (checked) {
+                                        selectedIds + veg.id
+                                    } else {
+                                        selectedIds - veg.id
+                                    }
+                                }
+                            )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = veg.name,
@@ -637,15 +675,28 @@ private fun VegetablePickerSheet(
                                     )
                                 }
                             }
-                            Button(onClick = { onSelectVegetable(veg) }) {
-                                Text("Pilih")
-                            }
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Button(
+                onClick = {
+                    val selectedItems = items.filter { it.id in selectedIds }
+                    if (selectedItems.isNotEmpty()) onAddSelected(selectedItems)
+                },
+                enabled = selectedIds.isNotEmpty(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text(
+                    if (selectedIds.isEmpty()) "Tandai Barang Terlebih Dahulu"
+                    else "Tambahkan ${selectedIds.size} Barang"
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }

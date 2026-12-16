@@ -26,7 +26,7 @@ class AutoBackupWorker(
             val dir = File(applicationContext.filesDir, "auto_backups").apply {
                 if (!exists()) mkdirs()
             }
-            val latestFile = File(dir, "sayurku_auto_backup.json")
+            val latestFile = File(dir, "kasirku_auto_backup.json")
             val json = org.json.JSONObject().apply {
                 put("appPackage", payload.appPackage)
                 put("backupVersion", payload.backupVersion)

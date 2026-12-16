@@ -14,8 +14,8 @@ enum class ReceiptPaperSize(val widthPx: Int, val label: String) {
 }
 
 data class StoreProfileSnapshot(
-    val storeName: String = "SAYURKU",
-    val tagline: String = "TOKO SAYUR SEGAR",
+    val storeName: String = "KASIRKU",
+    val tagline: String = "TOKO & KASIR",
     val address: String = "",
     val whatsapp: String = "",
     val logoUri: String? = null,

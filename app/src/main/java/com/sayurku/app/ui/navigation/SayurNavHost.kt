@@ -84,12 +84,12 @@ fun SayurMainShell(
     val showBottomBar = currentDestination?.route in topLevelRoutes
 
     val currentTitle = when (currentDestination?.route) {
-        SayurRoute.Dashboard.route -> storeSettings.storeName.ifBlank { "SayurKu" }
+        SayurRoute.Dashboard.route -> storeSettings.storeName.ifBlank { "KasirKu" }
         SayurRoute.Inventory.route -> "Daftar Stok"
         SayurRoute.Orders.route -> "Pesanan Pelanggan"
         SayurRoute.History.route -> "Riwayat Transaksi"
         SayurRoute.Settings.route -> "Pengaturan Toko"
-        else -> storeSettings.storeName.ifBlank { "SayurKu" }
+        else -> storeSettings.storeName.ifBlank { "KasirKu" }
     }
 
     val showFab = currentDestination?.route == SayurRoute.Inventory.route ||

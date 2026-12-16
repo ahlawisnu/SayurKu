@@ -68,7 +68,7 @@ class InventoryRepository(
                         movementType = StockMovementType.INITIAL_STOCK,
                         deltaBaseUnit = seed.initialStock,
                         resultingAvailableStock = seed.initialStock,
-                        note = "Data contoh awal SayurKu",
+                        note = "Data contoh awal KasirKu",
                         createdAt = timestamp
                     )
                 )

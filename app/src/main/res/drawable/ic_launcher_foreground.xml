@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  SayurKu launcher mark: a vegetable kiosk / stall.
+  KasirKu launcher mark: a market kiosk / checkout stall.
   Canvas is 108x108 with the 72x72 adaptive-icon safe zone centred on it,
   so all artwork stays inside x/y 18..90.
 -->
@@ -15,10 +15,10 @@
         android:fillColor="#FFFFFF"
         android:pathData="M32,31 L76,31 L80,44 L28,44 Z" />
     <path
-        android:fillColor="#C8F2D2"
+        android:fillColor="#D6E9FF"
         android:pathData="M43,31 L54,31 L50.5,44 L39,44 Z" />
     <path
-        android:fillColor="#C8F2D2"
+        android:fillColor="#D6E9FF"
         android:pathData="M65,31 L76,31 L80,44 L68.5,44 Z" />
 
     <!-- Counter beam -->
@@ -36,7 +36,7 @@
 
     <!-- Produce crate resting on the ground -->
     <path
-        android:fillColor="#C8F2D2"
+        android:fillColor="#D6E9FF"
         android:pathData="M40,70 L64,70 L64,79 L40,79 Z" />
 
     <!-- Produce sitting on the crate -->
